@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Taskspace">
+  <defs>
+    <linearGradient id="top" x2="1" y2="1">
+      <stop stop-color="#a8ffe5"/>
+      <stop offset="1" stop-color="#29d9cb"/>
+    </linearGradient>
+    <linearGradient id="base">
+      <stop stop-color="#6567fb"/>
+      <stop offset="1" stop-color="#b298ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#101327"/>
+  <path fill="url(#base)" d="M16 80l42 22q6 3 12 0l42-22v7q0 4-5 7l-37 19q-6 3-12 0L21 94q-5-3-5-7z"/>
+  <path fill="#6396ff" d="M16 62l42 22q6 3 12 0l42-22v7q0 4-5 7L70 95q-6 3-12 0L21 76q-5-3-5-7z"/>
+  <path fill="url(#top)" d="M57 16q7-4 14 0l38 21q6 4 0 8L71 66q-7 4-14 0L19 45q-6-4 0-8z"/>
+  <path fill="#27b3c7" d="M16 45l41 22q7 4 14 0l41-22v6q0 4-5 7L70 77q-6 3-12 0L21 58q-5-3-5-7z"/>
+  <path fill="none" stroke="#101327" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M47 35l13 7-13 7m19 0h13"/>
+</svg>

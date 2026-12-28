@@ -39,6 +39,10 @@ node_modules/
 .idea/
 .vscode/
 .claude/settings.local.json
+.claude/worktrees/
+/.codex/auth.json
+/.codex/sessions/
+/.codex/history.jsonl
 .env
 .env.*
 !.env.example
