@@ -18,6 +18,29 @@ the current installer. A second preview runs from the new version before it
 changes links or configuration. See [agent instructions](../AGENTS.md#upgrades)
 for verification and recovery.
 
+## Removal
+
+The agent first resolves `~/.local/bin/taskspace` and runs these commands from
+the source clone. Use `--hooks-only` on all three calls to disable hooks and
+keep the skills and CLI.
+
+```sh
+./bin/taskspace uninstall --dry-run
+./bin/taskspace uninstall
+./bin/taskspace uninstall --dry-run
+```
+
+The last preview should report zero links and zero hook files. Removal checks
+links under `~/.agents/skills`, `~/.claude/skills`, and `~/.config/opencode/skills`,
+including shared directories. It removes only matching Taskspace commands from
+Codex's `hooks.json` and Claude Code's `settings.json`. Use the same `CODEX_HOME`
+and `CLAUDE_CONFIG_DIR` overrides used at install time. Symlinked settings are
+edited at their targets. Empty JSON files may remain as `{}`.
+
+The clone, workspaces, checkouts, and any separately configured OpenCode plugin
+stay in place. Keep the clone until you have removed any manual references.
+Use a normal install to enable hooks again. A refresh preserves opt-outs.
+
 ## Terminal examples
 
 The agent runs these commands. These examples use actual CLI output from
@@ -40,7 +63,7 @@ command shortcuts, rerun the installer. The preview lists retired links, and the
 installer removes only shortcuts pointing to this checkout. For example, use
 `/taskspace resume checkout` in Claude Code to pick up a task.
 
-Use Python 3.15 (`python3.15` on PATH) on macOS or Linux. The core uses only the standard library.
+Use Python 3.12 or newer (`python3` on PATH) on macOS or Linux. The core uses only the standard library.
 Install Git, harnesses and terminal tools separately on the host where the code lives.
 
 ```sh
@@ -202,7 +225,7 @@ other hooks and skips matching commands on reinstall. Use `install --no-hooks` f
 only. This leaves any previously installed hooks in place.
 
 For shared dotfiles, keep generated skill links local and rerun the installer on
-each machine. Hook commands use `python3.15` from PATH and `$HOME/.local/bin/taskspace`.
+each machine. Hook commands use `python3` from PATH and `$HOME/.local/bin/taskspace`.
 The Claude hooks stay idle until both the CLI and main skill are installed.
 
 ### Interactive launches
@@ -283,13 +306,13 @@ bindings and environment files out of Git.
 
 ### Verification
 
-The GitHub Actions workflow runs the offline suite on Linux and macOS with the Python
-version in `.python-version`. To run it from the repository root, use the first command below.
+The GitHub Actions workflow runs the offline suite on Linux and macOS with Python
+3.12 through 3.15. To run it from the repository root, use the first command below.
 
 ```sh
-python3.15 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 # Optional: exercise the real OpenCode V2 plugin against a local fake model
-TASKSPACE_TEST_OPENCODE=opencode-v2 python3.15 -m unittest discover -s tests -p test_opencode.py -v
+TASKSPACE_TEST_OPENCODE=opencode-v2 python3 -m unittest discover -s tests -p test_opencode.py -v
 ```
 
 The standard suite uses temporary Git repositories, concurrent writes and simulated harnesses

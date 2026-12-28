@@ -85,7 +85,7 @@ def cmux(cmd, name, cwd, layout):
         )
     try:
         command([tool, "rename-tab", "--surface", target, name])
-    except OSError, ValueError, subprocess.TimeoutExpired:
+    except (OSError, ValueError, subprocess.TimeoutExpired):
         pass  # Launch already succeeded. Never retry a launch to rename it.
     return target
 
@@ -108,7 +108,7 @@ def herdr(cmd, name, cwd, layout):
         target = json.loads(result)["result"][key]["pane_id"]
         if not isinstance(target, str) or not target:
             raise ValueError
-    except ValueError, KeyError, TypeError:
+    except (ValueError, KeyError, TypeError):
         raise ValueError(
             "Herdr did not return a pane ID. Check the new pane before retrying."
         )
@@ -116,7 +116,7 @@ def herdr(cmd, name, cwd, layout):
     if layout != "tab":
         try:
             command([tool, "pane", "rename", target, name])
-        except OSError, ValueError, subprocess.TimeoutExpired:
+        except (OSError, ValueError, subprocess.TimeoutExpired):
             pass
     return target
 
@@ -142,7 +142,7 @@ def integration(agent, *, launched=False):
         return {"plugins": [str(BASE / "integrations" / "opencode")]}
     # Persist only paths that follow the user's home across machines. A launched
     # Claude worker can also run directly from a checkout without installation.
-    command = f'python3.15 -IB "$HOME/.local/bin/taskspace" _hook {agent}'
+    command = f'python3 -IB "$HOME/.local/bin/taskspace" _hook {agent}'
     if agent == "claude":
         config = Path(os.getenv("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
         if launched and (

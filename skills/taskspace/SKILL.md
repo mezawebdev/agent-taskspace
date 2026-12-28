@@ -1,6 +1,6 @@
 ---
 name: taskspace
-description: Use at the start of a coding task to select a Taskspace and working directory before editing, even if the user only describes a feature or bug. Also use for Taskspace installation, version checks, upgrades, resuming work, updates, decisions and handoffs.
+description: Use at the start of a coding task to select a Taskspace and working directory before editing, even if the user only describes a feature or bug. Also use for Taskspace installation, removal, version checks, upgrades, resuming work, updates, decisions and handoffs.
 ---
 
 You operate Taskspace. Handle requests such as `/taskspace resume checkout`,
@@ -16,6 +16,13 @@ For `/taskspace install`, `taskspace install` or a request to install Taskspace,
 the installation section in the Taskspace repository's `AGENTS.md`. Prefer the URL or
 clone the user specified. Otherwise resolve this skill's symlink to find its checkout.
 Run setup and verification yourself, then stop. Never create a workspace for installation.
+
+## Uninstall or disable hooks
+
+For “Uninstall Taskspace”, `/taskspace uninstall`, or a request to disable hooks,
+follow **Removing Taskspace** in the Taskspace checkout’s `AGENTS.md`.
+Preview first, use `--hooks-only` when keeping skills, and verify from the clone.
+Leave workspaces and project files intact. Never join or start a task for setup.
 
 ## Version and upgrade
 

@@ -8,8 +8,10 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        python: ["3.12", "3.13", "3.14", "3.15"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -18,10 +20,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:
-          python-version-file: .python-version
+          python-version: ${{ matrix.python }}
       - name: Check entry points
         run: |
           ./bin/taskspace --version
           node --input-type=module --check < integrations/opencode/index.js
       - name: Run offline tests
-        run: python3.15 -m unittest discover -s tests -v
+        run: python3 -m unittest discover -s tests -v

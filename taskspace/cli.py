@@ -42,6 +42,9 @@ def parser():
     )
     a.add_argument("--dry-run", action="store_true", help="Preview links without writing")
     a.add_argument("--no-hooks", action="store_true", help="Install links only, skipping Codex and Claude hooks")
+    a = sub.add_parser("uninstall", help="Remove this installation's hooks and links, preserving workspaces")
+    a.add_argument("--dry-run", action="store_true", help="Preview removals without writing")
+    a.add_argument("--hooks-only", action="store_true", help="Keep the CLI and skill links")
     for key, desc in [
         ("create", "Create a named taskspace under ~/Workspaces"),
         ("init", "Initialize the current folder as a taskspace"),
@@ -469,6 +472,10 @@ def execute(a):
         from .install import install
 
         return install(a.agent, a.dry_run, include_hooks=not a.no_hooks, refresh=a.refresh)
+    if key == "uninstall":
+        from .install import uninstall
+
+        return uninstall(dry_run=a.dry_run, hooks_only=a.hooks_only)
     if key in ("version", "upgrade"):
         from .upgrade import check_version, upgrade
 

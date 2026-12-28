@@ -41,7 +41,7 @@ def git_snapshot(cwd):
                 *([f"+{len(entries) - 10} more"] if len(entries) > 10 else []),
             ]
         )[:800]
-    except subprocess.SubprocessError, OSError:
+    except (subprocess.SubprocessError, OSError):
         return ""
 
 

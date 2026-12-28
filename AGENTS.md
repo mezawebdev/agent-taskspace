@@ -13,9 +13,9 @@ Do not create a workspace, start another agent, or ask the user to run shell com
    destination exists, verify the Git remote and reuse the matching checkout. Never
    overwrite, reset or pull over an existing checkout. Ask before resolving a conflict.
 2. **Check prerequisites.** Work from the clone root for the remaining steps. Check
-   `python3.15 --version` and `git --version`. Inspect the launcher and
+   `python3 --version` and `git --version`. Inspect the launcher and
    `taskspace/install.py` and `integrations/hook.py` before running `./bin/taskspace doctor`.
-   Follow the host's normal trust and permission checks. If Python 3.15 is missing,
+   Follow the host's normal trust and permission checks. If `python3` is missing or older than 3.12,
    report the dependency and use an approved installation method if available.
 3. **Preview.** Run `./bin/taskspace install --dry-run`. By default the installer targets
    detected harnesses. If the user specified particular harnesses, or the current host
@@ -46,6 +46,23 @@ Do not create a workspace, start another agent, or ask the user to run shell com
 
 Return to the original project after installing from a URL. The clone must stay in place
 because the links point to it. Never install from a temporary checkout.
+
+## Removing Taskspace
+
+Handle “Uninstall Taskspace”, `/taskspace uninstall`, or “Disable Taskspace hooks”
+in this chat. Do not create a workspace. Resolve `~/.local/bin/taskspace` to its
+source first. Keep that source path for verification after the link is removed.
+
+1. Run `./bin/taskspace uninstall --dry-run` in the verified clone. Add
+   `--hooks-only` to disable hooks while keeping links. Use the same configuration
+   directories as installation. Inspect the resolved paths, including shared dotfiles.
+   If asked only for a preview, stop here.
+2. Run the same command without `--dry-run`. Leave custom commands, other
+   installations, trust settings, worktrees, workspaces, and the clone intact.
+   Never delete an entire skills directory or settings file.
+3. Repeat the preview using the clone launcher and the same flags. Verify no
+   further removals are planned. Report what changed, any conflicts and which
+   files remain. Already-open agents may need a fresh session to reload settings.
 
 ## Upgrades
 
@@ -86,4 +103,4 @@ use the normal upgrade procedure for any newer release.
 
 During setup, keep the current directory in this checkout. For other coding requests with
 Taskspace installed, follow `skills/taskspace/SKILL.md`. Run the offline tests with
-`python3.15 -m unittest discover -s tests -v`. Keep the runtime standard-library only.
+`python3 -m unittest discover -s tests -v`. Keep the runtime standard-library only.

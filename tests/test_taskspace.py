@@ -47,7 +47,7 @@ class TestTaskspace(unittest.TestCase):
             PYTHONDONTWRITEBYTECODE="1",
         )
         # These executables stand in for the external harnesses. The taskspace worker is real.
-        fake = """#!/usr/bin/env python3.15
+        fake = """#!/usr/bin/env python3
 import os,sys,json,subprocess
 from pathlib import Path
 folder=Path(os.environ["TEST_ROOT"])
@@ -70,7 +70,7 @@ subprocess.run(["taskspace","checkpoint","Review passed"],check=True)
 """
         for tool in ("claude", "codex", "opencode"):
             self.tool(tool, fake)
-        terminal = r"""#!/usr/bin/env python3.15
+        terminal = r"""#!/usr/bin/env python3
 from pathlib import Path
 import json,os,sys,subprocess
 args=sys.argv[1:]
