@@ -79,6 +79,8 @@ def parser():
         nargs="?",
         default="UserPromptSubmit",
         choices=(
+            "codex",
+            "claude",
             "UserPromptSubmit",
             "PostToolBatch",
             "PostToolUse",
@@ -465,6 +467,10 @@ def execute(a):
     if key == "integration":
         print(json.dumps(adapters.integration(a.agent), indent=2))
         return
+    if key == "_hook" and a.event in ("codex", "claude"):
+        from integrations.hook import main as native_hook
+
+        return native_hook(a.event)
     if key == "_hook" and not (
         os.getenv("TASKSPACE_SESSION") or os.getenv("ATS_SESSION")
     ):

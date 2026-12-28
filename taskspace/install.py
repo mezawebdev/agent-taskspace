@@ -2,11 +2,32 @@
 
 import json
 import os
+import shlex
 import shutil
 import tempfile
 from pathlib import Path
 
 from .adapters import AGENTS, BASE, CLI, executable, integration
+
+SKILLS = ("taskspace", "taskspace-checkpoint", "taskspace-dispatch")
+RETIRED_SHORTCUTS = (
+    "blocked", "brief", "create", "cwd", "decision", "decisions", "demo", "doctor",
+    "goal", "init", "install", "integration", "join", "leave", "list", "log", "note",
+    "probe", "repos", "resume", "show", "start", "status", "tasks", "updates", "watch",
+)
+
+
+def old_hook(command, agent):
+    """Recognize only the exact launcher shape generated for this checkout."""
+    try:
+        args = shlex.split(command)
+    except ValueError:
+        return False
+    return (
+        len(args) == 4
+        and Path(args[0]).name.startswith("python")
+        and args[1:] == ["-IB", str(BASE / "integrations/hook.py"), agent]
+    )
 
 
 def hook_config(agent, path):
@@ -22,12 +43,17 @@ def hook_config(agent, path):
             if not isinstance(existing, list):
                 raise ValueError
             command = groups[0]["hooks"][0]["command"]
-            commands = [
-                item.get("command", "") for group in existing for item in group["hooks"]
-            ]
+            commands = []
+            for group in existing:
+                for item in group["hooks"]:
+                    cmd = item.get("command", "")
+                    if item.get("type") == "command" and old_hook(cmd, agent):
+                        item["command"] = cmd = command
+                        changed = True
+                    commands.append(cmd)
             if command in commands:
                 continue
-            if any("integrations/hook.py" in cmd or "bin/taskspace _hook" in cmd
+            if any("integrations/hook.py" in cmd or ("bin/taskspace" in cmd and "_hook" in cmd)
                    for cmd in commands):
                 raise ValueError(f"Conflicting Taskspace hook for {event}")
             existing.extend(groups)
@@ -67,14 +93,22 @@ def install(agents, dry_run=False, *, include_hooks=True):
 
     # Profiles can share one skills directory through several existing symlinks.
     destinations = sorted({folders[agent].resolve() for agent in agents})
-    skills = sorted((BASE / "skills").glob("taskspace*/SKILL.md"))
-    if not (BASE / "skills/taskspace/SKILL.md").is_file() or not os.access(CLI, os.X_OK):
-        raise ValueError("Missing main skill or executable bin/taskspace")
+    if not os.access(CLI, os.X_OK):
+        raise ValueError("Missing executable bin/taskspace")
+    for name in SKILLS:
+        if not (BASE / "skills" / name / "SKILL.md").is_file():
+            raise ValueError(f"Missing skill: {name}")
     command = home / ".local/bin/taskspace"
     links = {command: CLI}
+    obsolete = {}
     for folder in destinations:
-        for skill in skills:
-            links[folder / skill.parent.name] = skill.parent
+        for name in SKILLS:
+            links[folder / name] = BASE / "skills" / name
+        for suffix in RETIRED_SHORTCUTS:
+            link = folder / f"taskspace-{suffix}"
+            source = BASE / "skills" / link.name
+            if link.is_symlink() and link.readlink() == source:
+                obsolete[link] = source
 
     pending = {}
     conflicts = []
@@ -90,7 +124,9 @@ def install(agents, dry_run=False, *, include_hooks=True):
 
     print(f"Source: {BASE}\nCLI: {command}")
     for folder in destinations:
-        print(f"Skills ({len(skills)}): {folder}")
+        print(f"Skills ({len(SKILLS)}): {folder}")
+    for link in obsolete:
+        print(f"Retire old shortcut: {link}")
     configs = {"codex": codex / "hooks.json", "claude": claude / "settings.json"}
     hooks = []
     for agent, path in configs.items():
@@ -102,7 +138,7 @@ def install(agents, dry_run=False, *, include_hooks=True):
         print(f"Would create {len(pending)} links. {len(links) - len(pending)} already linked.")
         return
 
-    created, written = [], []
+    created, written, retired = [], [], []
     try:
         for link, source in pending.items():
             link.parent.mkdir(parents=True, exist_ok=True)
@@ -111,6 +147,10 @@ def install(agents, dry_run=False, *, include_hooks=True):
         for link, source in links.items():
             if not link.is_symlink() or link.resolve(strict=True) != source:
                 raise ValueError(f"Could not verify link: {link}")
+        for link, source in obsolete.items():
+            if link.is_symlink() and link.readlink() == source:
+                link.unlink()
+                retired.append(link)
         for path, original, updated in hooks:
             if updated:
                 write_hooks(path, original, updated)
@@ -123,6 +163,9 @@ def install(agents, dry_run=False, *, include_hooks=True):
                 path.unlink()
             else:
                 write_hooks(path, updated, original)
+        for link in retired:
+            if not link.exists() and not link.is_symlink():
+                link.symlink_to(obsolete[link])
         for link in reversed(created):
             if link.is_symlink() and link.readlink() == links[link]:
                 link.unlink()

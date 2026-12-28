@@ -40,6 +40,7 @@ class TestTaskspace(unittest.TestCase):
             )
         }
         self.env.update(
+            HOME=str(self.base),
             TASKSPACE_HOME=str(self.base / "spaces"),
             TEST_ROOT=str(self.base),
             PATH=f"{self.bin}:{self.env['PATH']}",
@@ -131,7 +132,7 @@ elif args[:2]==["pane","run"]:
             root = home / directory
             root.mkdir(parents=True)
             (root / "skills").symlink_to(shared)
-        skills = list(CLI.parents[1].glob("skills/taskspace*/SKILL.md"))
+        skills = {"taskspace", "taskspace-checkpoint", "taskspace-dispatch"}
         local = CLI.parents[1] / ".claude/skills/taskspace/SKILL.md"
         self.assertTrue(local.samefile(CLI.parents[1] / "skills/taskspace/SKILL.md"))
         preview = self.cli("install", "--dry-run", env=env, cwd=CLI.parents[1])
@@ -139,10 +140,11 @@ elif args[:2]==["pane","run"]:
         self.assertFalse((home / ".local").exists())
         self.assertFalse(list(shared.iterdir()))
         self.cli("install", env=env, cwd=CLI.parents[1])
+        self.assertEqual({path.name for path in shared.iterdir()}, skills)
         for skill in skills:
-            link = shared / skill.parent.name
+            link = shared / skill
             self.assertTrue(link.is_symlink())
-            self.assertTrue((link / "SKILL.md").samefile(skill))
+            self.assertTrue(link.samefile(CLI.parents[1] / "skills" / skill))
         command = home / ".local/bin/taskspace"
         self.assertTrue(command.is_symlink())
         self.assertTrue(command.samefile(CLI))
@@ -152,6 +154,27 @@ elif args[:2]==["pane","run"]:
         self.assertIn("agent-taskspace", version)
         self.assertIn("Created 0 links", self.cli("install", env=env, cwd=home))
         self.assertFalse((home / "state").exists())
+
+    def test_upgrade_only_retires_shortcuts_from_this_checkout(self):
+        folder = self.base / ".agents/skills"
+        folder.mkdir(parents=True)
+        old = folder / "taskspace-brief"
+        old.symlink_to(CLI.parents[1] / "skills" / old.name)
+        other = folder / "taskspace-start"
+        other.symlink_to(self.base / "another-checkout")
+        custom = folder / "taskspace-review"
+        custom.symlink_to(CLI.parents[1] / "skills" / custom.name)
+        (folder / "taskspace-status").mkdir()
+        args = ("install", "--agent", "codex", "--no-hooks")
+        self.assertIn(str(old), self.cli(*args, "--dry-run"))
+        self.assertTrue(old.is_symlink())
+        self.cli(*args)
+        self.assertFalse(old.is_symlink())
+        self.assertTrue(other.is_symlink())
+        self.assertTrue(custom.is_symlink())
+        self.assertTrue((folder / "taskspace-status").is_dir())
+        self.assertFalse((self.base / ".codex").exists())
+        self.assertNotIn("Retire", self.cli(*args, "--dry-run"))
 
     def test_install_preserves_conflicts_and_respects_agent_selection(self):
         home = self.base / "profile"
@@ -584,6 +607,7 @@ touch final.txt
             self.assertIn(value, brief)
 
     def test_codex_hooks_are_scoped_to_workspace_session(self):
+        self.cli("install", "--agent", "codex")
         config = json.loads(self.cli("integration", "codex"))
         cmd = config["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
 
@@ -609,6 +633,7 @@ touch final.txt
         self.assertEqual(hook(env), "")
 
     def test_native_hooks_scope_updates_to_the_joined_chat(self):
+        self.cli("install", "--agent", "codex", "--agent", "claude")
         for agent, variable, after in [
             ("claude", "CLAUDE_CODE_SESSION_ID", "PostToolBatch"),
             ("codex", "CODEX_THREAD_ID", "PostToolUse"),
@@ -667,6 +692,10 @@ touch final.txt
         before = [p.read_bytes() for p in paths]
         for path, after in zip(paths, ("PostToolUse", "PostToolBatch")):
             result = json.loads(path.read_text())
+            command = result["hooks"][after][0]["hooks"][0]["command"]
+            self.assertIn("$HOME/.local/bin/taskspace", command)
+            self.assertNotIn(str(home), command)
+            self.assertNotIn(str(CLI.parents[1]), command)
             self.assertEqual(result["other"], 42)
             self.assertEqual(result["hooks"]["SessionStart"][0], existing)
             self.assertEqual(len(result["hooks"]["SessionStart"]), 2)
@@ -678,6 +707,42 @@ touch final.txt
         self.assertIn(str(paths[1]), self.cli("install", env=env, ok=False))
         self.assertEqual(paths[1].read_text(), "malformed")
         self.cli("install", "--no-hooks", env=env)
+
+    def test_portable_hook_upgrade_and_missing_install(self):
+        path = self.base / ".claude/settings.json"
+        path.parent.mkdir()
+        original = shlex.join(["/old/python3.15", "-IB", str(CLI.parents[1] / "integrations/hook.py"), "claude"])
+        old = {"type": "command", "timeout": 8, "command": original}
+        path.write_text(json.dumps({"hooks": {"SessionStart": [{"hooks": [old]}]}}))
+        self.cli("install", "--agent", "claude", "--dry-run")
+        self.assertEqual(json.loads(path.read_text())["hooks"]["SessionStart"][0]["hooks"], [old])
+        self.cli("install", "--agent", "claude")
+        groups = json.loads(path.read_text())["hooks"]["SessionStart"]
+        self.assertEqual(len(groups), 1)
+        command = groups[0]["hooks"][0]["command"]
+        self.assertIn("$HOME/.local/bin/taskspace", command)
+        self.assertEqual(groups[0]["hooks"][0]["timeout"], 8)
+        event = json.dumps({"hook_event_name": "SessionStart", "session_id": "test"})
+
+        def run(home):
+            return subprocess.check_output(
+                ["/bin/sh", "-c", command], input=event, text=True,
+                env={**self.env, "HOME": str(home)}, cwd=self.base,
+            )
+        self.assertIn("taskspace skill", run(self.base))
+        self.assertEqual(run(self.base / "empty-home"), "")
+        (self.base / ".claude/skills/taskspace").unlink()
+        self.assertEqual(run(self.base), "")
+
+    def test_custom_portable_hook_is_not_duplicated(self):
+        path = self.base / ".codex/hooks.json"
+        path.parent.mkdir()
+        custom = {"type": "command", "command": '"$HOME/.local/bin/taskspace" _hook codex'}
+        original = json.dumps({"hooks": {"SessionStart": [{"hooks": [custom]}]}})
+        path.write_text(original)
+        self.assertIn("Conflicting Taskspace hook", self.cli("install", "--agent", "codex", ok=False))
+        self.assertEqual(path.read_text(), original)
+        self.assertFalse((self.base / ".local/bin/taskspace").is_symlink())
 
     def test_failed_render_does_not_lose_a_committed_write(self):
         path = self.root / "context/BRIEF.md"

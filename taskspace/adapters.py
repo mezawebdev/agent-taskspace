@@ -137,11 +137,26 @@ def launch(space, sid, layout):
     return target
 
 
-def integration(agent):
+def integration(agent, *, launched=False):
     if agent == "opencode-v2":
         return {"plugins": [str(BASE / "integrations" / "opencode")]}
-    script = BASE / "integrations/hook.py"
-    command = shlex.join([sys.executable, "-IB", str(script), agent])
+    # Persist only paths that follow the user's home across machines. A launched
+    # Claude worker can also run directly from a checkout without installation.
+    command = f'python3.15 -IB "$HOME/.local/bin/taskspace" _hook {agent}'
+    if agent == "claude":
+        config = Path(os.getenv("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+        if launched and (
+            (Path.home() / ".local/bin/taskspace").resolve() != CLI
+            or not (config / "skills/taskspace/SKILL.md").is_file()
+        ):
+            command = shlex.join([sys.executable, "-IB", str(CLI), "_hook", agent])
+        else:
+            # A synced Claude profile may arrive before its local installation.
+            command = (
+                'if [ -x "$HOME/.local/bin/taskspace" ] && '
+                '[ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/taskspace/SKILL.md" ]; '
+                f'then {command}; fi'
+            )
     after_tools = "PostToolBatch" if agent == "claude" else "PostToolUse"
     return {
         "hooks": {
@@ -161,7 +176,7 @@ def agent_command(agent, brief, name, sid):
             "--name",
             name,
             "--settings",
-            json.dumps(integration(agent)),
+            json.dumps(integration(agent, launched=True)),
             brief,
         ]
     if agent == "opencode-v2":

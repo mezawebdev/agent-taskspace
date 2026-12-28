@@ -7,7 +7,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from taskspace.chat import Chat, details
 from taskspace.cli import home
 from taskspace.store import Space, stamp
@@ -88,10 +89,13 @@ def run(agent):
             emit(event, reference + text)
 
 
-if __name__ == "__main__":
+def main(agent):
     try:
-        if len(sys.argv) == 2 and sys.argv[1] in ("codex", "claude"):
-            run(sys.argv[1])
+        run(agent)
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
         # A sync failure must not block a prompt or expose hook input in errors.
         print(json.dumps({"systemMessage": "Taskspace sync unavailable. Check taskspace status."}))
+
+
+if __name__ == "__main__" and len(sys.argv) == 2 and sys.argv[1] in ("codex", "claude"):
+    main(sys.argv[1])

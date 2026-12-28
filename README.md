@@ -41,10 +41,15 @@ In a fresh chat, even in another harness: **“Pick up the payment retry fix whe
 The agent looks up the assignment, checkout, decisions and next step. You don't need a
 session ID, a special launcher or a terminal multiplexer to work in the current chat.
 
-`taskspace` is the main skill. `taskspace-dispatch` and `taskspace-checkpoint` handle
-delegation and handoffs. Every public command also has a direct `taskspace-<command>`
-skill, e.g. `/taskspace-resume checkout` in Claude Code or `@taskspace-resume checkout`
-in OpenCode V2.
+Taskspace installs three skills per distinct skills directory. `taskspace` handles
+setup, workspace selection, resuming work and everyday requests. `taskspace-dispatch`
+handles delegation and `taskspace-checkpoint` saves handoffs. All CLI commands remain
+available. For example, ask “Resume checkout” or use `/taskspace resume checkout`
+in Claude Code.
+
+If you previously installed individual command shortcuts, rerun the installer.
+It lists the old links it will remove during preview and only removes shortcut
+symlinks created from this same checkout. It leaves other skills in place.
 
 Skill selection depends on the host. When the main skill loads for a coding task, the
 agent checks for related work before creating a workspace. Read-only questions don't
@@ -212,6 +217,10 @@ The installer merges events into `$CODEX_HOME/hooks.json` (default `~/.codex/hoo
 and `$CLAUDE_CONFIG_DIR/settings.json` (default `~/.claude/settings.json`). It preserves
 other hooks and skips matching commands on reinstall. Use `install --no-hooks` for links
 only. This leaves any previously installed hooks in place.
+
+For shared dotfiles, keep generated skill links local and rerun the installer on
+each machine. Hook commands use `python3.15` from PATH and `$HOME/.local/bin/taskspace`.
+The Claude hooks stay idle until both the CLI and main skill are installed.
 
 ### Interactive launches
 

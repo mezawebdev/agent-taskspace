@@ -28,13 +28,15 @@ Do not create a workspace, start another agent, or ask the user to run shell com
    The preview lists the Codex and Claude hook files to merge. Use `--no-hooks` for
    links only if requested. Keep the same flags for the preview, install and recheck.
 4. **Install.** Run `./bin/taskspace install` with the selected flags. This symlinks
-   `~/.local/bin/taskspace` and each `skills/taskspace*` directory from the checkout.
+   `~/.local/bin/taskspace` and three skills from the checkout — `taskspace`,
+   `taskspace-checkpoint` and `taskspace-dispatch`. On upgrade, review the preview for
+   retired command shortcuts linked to this checkout. Leave unrelated links alone.
    It merges Taskspace hooks into Codex's `hooks.json` and Claude Code's `settings.json`.
    Keep other settings, hooks and skills intact. Never change shell profiles, global
    instructions, trust settings or permissions. If a conflict or denied write blocks setup,
    identify the exact path and what remains uninstalled. Report only verified changes.
 5. **Verify.** Run `~/.local/bin/taskspace --version` and repeat the preview. It must
-   report zero new links and no pending hook merges. Check that `command -v taskspace`
+   report zero new links, no retired shortcuts and no pending hook merges. Check that `command -v taskspace`
    resolves to this installation.
    If PATH misses or shadows it, use the absolute path and mention that in the report.
    Summarize the checkout to keep, installed skills directories and verification.
