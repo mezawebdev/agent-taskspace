@@ -1,0 +1,44 @@
+# Taskspace workspaces, local session bindings and managed checkouts
+/playground/
+/state/
+/context/
+/repositories/
+/worktrees/
+.ats/
+.sessions/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+
+# External terminal executables and local test helper
+/try-herdr
+/herdr
+/bin/herdr
+/cmux
+/bin/cmux
+
+# Python environments, bytecode, tests and build output
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local dependencies and machine-specific files
+node_modules/
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
