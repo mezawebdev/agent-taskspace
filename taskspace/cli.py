@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-from . import adapters, chat, context, schema
+from . import __version__, adapters, chat, context, schema
 from .context import event_line
 from .store import Space
 from .worktrees import chat_checkout, checkout, sources, worktree
@@ -28,10 +28,15 @@ def parser():
         "--root",
         help="Taskspace name under TASKSPACE_HOME, or an absolute/relative path",
     )
-    p.add_argument("--version", action="version", version="agent-taskspace 0.2.0")
+    p.add_argument("--version", action="version", version=f"agent-taskspace {__version__}")
     sub = p.add_subparsers(dest="action", required=True)
+    sub.add_parser("version", help="Check the installed version against stable releases")
+    a = sub.add_parser("upgrade", help="Fast-forward the installation to the latest stable release")
+    a.add_argument("--dry-run", action="store_true", help="Preview without fetching or changing files")
     a = sub.add_parser("install", help="Link the CLI and skills from this checkout")
-    a.add_argument(
+    targets = a.add_mutually_exclusive_group()
+    targets.add_argument("--refresh", action="store_true", help="Keep existing skill directories and hook choices")
+    targets.add_argument(
         "--agent", action="append", choices=adapters.AGENTS,
         help="Target a harness (repeatable). Defaults to detected harnesses.",
     )
@@ -463,7 +468,11 @@ def execute(a):
     if key == "install":
         from .install import install
 
-        return install(a.agent, a.dry_run, include_hooks=not a.no_hooks)
+        return install(a.agent, a.dry_run, include_hooks=not a.no_hooks, refresh=a.refresh)
+    if key in ("version", "upgrade"):
+        from .upgrade import check_version, upgrade
+
+        return check_version() if key == "version" else upgrade(a.dry_run)
     if key == "integration":
         print(json.dumps(adapters.integration(a.agent), indent=2))
         return

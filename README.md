@@ -21,27 +21,40 @@ and verify the CLI, skills, and supported hooks.
 
 Already in a clone? Just say **“Install Taskspace from this checkout.”**
 
-The installer links `~/.local/bin/taskspace` and three skills to the clone, so keep it in place.
-It adds hooks for Codex and Claude Code. **In Codex, review them once in `/hooks`.**
-Ask for a skills-only install to skip hook setup.
+Keep the clone in place. The installer links three skills and a command-line tool
+that the agent runs for you. It also sets up hooks for Codex and Claude Code.
+**In Codex, review the hooks once in `/hooks`.**
 
-## Try a handoff
+## Usage
 
-Open a fresh chat in your project and describe the work.
+Open your coding agent in the project and ask for a change as usual.
 
-> Keep the selected card after a declined payment. Find out where the selection resets.
+> **You** — Add a dark mode toggle to the settings page.
 
-The agent looks for a matching workspace or creates one under `~/Workspaces`.
-Agents working on the same task can see who’s active and which checkout they’re using.
+The agent checks for related work. For a new task, it creates a workspace and
+uses a separate Git worktree when the repo is clean. Your chat stays open.
 
-![Taskspace status showing Claude and Codex working on the checkout issue](docs/assets/status.png)
+> **You** — Save what you’ve done so far. I’ll pick this up tomorrow.
+>
+> **Agent** — I added the toggle and verified that it switches themes. The setting
+> still resets on reload. I saved that as the next step.
 
-Before closing the chat, ask **“Save what changed, what you tested, and what’s left.”**
-In a new session, try **“Pick up the declined-card fix where we left off.”**
+The next day, open the project in any supported agent on the same machine.
 
-![OpenCode resuming the assignment with its previous checkpoint and next test](docs/assets/handoff.png)
+> **You** — Continue the dark mode task.
+>
+> **Agent** — I found the checkout with the toggle. I’ll make the theme persist
+> across reloads and add a test for it.
 
-These terminal screenshots use simulated agent sessions. The agents run the commands
-for you. Opening extra panes is optional and requires cmux or Herdr.
+The new session gets the saved progress and the same files. You don’t need to
+paste the old conversation or look up a session ID.
 
-[Full guide](docs/guide.md) · [Installation instructions for agents](AGENTS.md) · [Development and tests](docs/guide.md#development)
+## Updates
+
+Ask **“Is Taskspace up to date?”** to check, or **“Upgrade Taskspace”** to
+install the latest stable release. Updates only run when you ask.
+
+Still on 0.2.0? Ask your agent to follow the
+[one-time upgrade instructions](AGENTS.md#upgrading-from-020).
+
+[Releases](https://github.com/mezawebdev/agent-taskspace/releases) · [Reference guide](docs/guide.md) · [Agent instructions](AGENTS.md)

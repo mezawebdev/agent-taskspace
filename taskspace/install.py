@@ -30,7 +30,7 @@ def old_hook(command, agent):
     )
 
 
-def hook_config(agent, path):
+def hook_config(agent, path, *, existing_only=False):
     """Plan a merge. Never modify trust settings or replace unrelated hooks."""
     path = path.resolve(strict=True) if path.is_symlink() else path.resolve()
     original = path.read_bytes() if path.exists() else None
@@ -38,6 +38,7 @@ def hook_config(agent, path):
         config = json.loads(original) if original is not None else {}
         hooks = config.setdefault("hooks", {})
         changed = False
+        managed = False
         for event, groups in integration(agent)["hooks"].items():
             existing = hooks.setdefault(event, [])
             if not isinstance(existing, list):
@@ -52,6 +53,7 @@ def hook_config(agent, path):
                         changed = True
                     commands.append(cmd)
             if command in commands:
+                managed = True
                 continue
             if any("integrations/hook.py" in cmd or ("bin/taskspace" in cmd and "_hook" in cmd)
                    for cmd in commands):
@@ -60,6 +62,8 @@ def hook_config(agent, path):
             changed = True
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise ValueError(f"Cannot safely merge {path}. {exc}") from exc
+    if existing_only and not managed:
+        return None
     updated = (json.dumps(config, indent=2) + "\n").encode() if changed else None
     return path, original, updated
 
@@ -77,7 +81,7 @@ def write_hooks(path, original, updated):
             Path(file.name).replace(path)
 
 
-def install(agents, dry_run=False, *, include_hooks=True):
+def install(agents, dry_run=False, *, include_hooks=True, refresh=False):
     home = Path.home()
     claude = Path(os.getenv("CLAUDE_CONFIG_DIR") or home / ".claude").expanduser()
     codex = Path(os.getenv("CODEX_HOME") or home / ".codex").expanduser()
@@ -87,9 +91,21 @@ def install(agents, dry_run=False, *, include_hooks=True):
         "opencode": home / ".config/opencode/skills",
         "opencode-v2": home / ".config/opencode/skills",
     }
-    agents = agents or [agent for agent in AGENTS if executable(agent)]
-    if not agents:
-        raise ValueError("No harness detected. Specify install --agent NAME.")
+    command = home / ".local/bin/taskspace"
+    if refresh:
+        if not command.is_symlink() or command.resolve() != CLI:
+            raise ValueError(f"Expected {command} to link to {CLI}. Run install first.")
+        # No machine-local manifest is needed. Shared skill folders do not imply
+        # that every agent using that folder opted into hooks.
+        agents = [
+            agent for agent, folder in folders.items()
+            if any((folder / name).is_symlink() and (folder / name).resolve() == BASE / "skills" / name
+                   for name in SKILLS)
+        ]
+    else:
+        agents = agents or [agent for agent in AGENTS if executable(agent)]
+        if not agents:
+            raise ValueError("No harness detected. Specify install --agent NAME.")
 
     # Profiles can share one skills directory through several existing symlinks.
     destinations = sorted({folders[agent].resolve() for agent in agents})
@@ -98,7 +114,6 @@ def install(agents, dry_run=False, *, include_hooks=True):
     for name in SKILLS:
         if not (BASE / "skills" / name / "SKILL.md").is_file():
             raise ValueError(f"Missing skill: {name}")
-    command = home / ".local/bin/taskspace"
     links = {command: CLI}
     obsolete = {}
     for folder in destinations:
@@ -131,7 +146,9 @@ def install(agents, dry_run=False, *, include_hooks=True):
     hooks = []
     for agent, path in configs.items():
         if include_hooks and agent in agents:
-            plan = hook_config(agent, path)
+            plan = hook_config(agent, path, existing_only=refresh)
+            if plan is None:
+                continue
             hooks.append(plan)
             print(f"{agent} hooks: {plan[0]} ({'merge needed' if plan[2] else 'already configured'})")
     if dry_run:
@@ -155,6 +172,8 @@ def install(agents, dry_run=False, *, include_hooks=True):
             if updated:
                 write_hooks(path, original, updated)
                 written.append((path, original, updated))
+                if path.read_bytes() != updated:
+                    raise ValueError(f"Could not verify hooks: {path}")
     except (OSError, ValueError):
         for path, original, updated in reversed(written):
             if path.is_symlink() or not path.is_file() or path.read_bytes() != updated:
@@ -171,7 +190,7 @@ def install(agents, dry_run=False, *, include_hooks=True):
                 link.unlink()
         raise
     print(f"Created {len(created)} links. Verified {len(links)} links.")
-    if include_hooks and "codex" in agents:
+    if any(path == configs["codex"].resolve() for path, _, _ in hooks):
         print("Review the Taskspace hooks in Codex with /hooks. Trust settings were not changed.")
     found = shutil.which("taskspace")
     if not found or Path(found).resolve() != CLI:

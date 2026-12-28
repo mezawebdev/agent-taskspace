@@ -2,6 +2,36 @@
 
 [Install from chat](../README.md#install-from-chat) · [Task memory](#task-memory) · [Agent updates](#cross-agent-updates) · [Dispatch](#interactive-dispatch)
 
+## Version checks and upgrades
+
+`taskspace --version` prints the local version offline. `taskspace version` also
+queries the official Git remote for stable `vMAJOR.MINOR.PATCH` tags. Both
+annotated and lightweight tags work. Prereleases are skipped. There is no timer,
+background update check, or update during installation or session start.
+
+`taskspace upgrade --dry-run` checks the source checkout and previews the
+existing installation. `taskspace upgrade` fetches the release, checks that it
+belongs to main and can be fast-forwarded, then runs the new installer with
+`--refresh`. The installer finds existing skill links and hooks, including
+skills-only installs, without adding newly detected agents. The preview uses
+the current installer. A second preview runs from the new version before it
+changes links or configuration. See [agent instructions](../AGENTS.md#upgrades)
+for verification and recovery.
+
+## Terminal examples
+
+The agent runs these commands. These examples use actual CLI output from
+simulated sessions with a custom terminal theme.
+
+**Shared workspace** — Codex and Claude Code are working on the same checkout.
+
+![Two agents working on a checkout issue](assets/status.png)
+
+**Resuming work** — OpenCode can see the checkpoint and next test for the
+same assignment.
+
+![OpenCode resuming the retry fix](assets/handoff.png)
+
 ## Command reference
 
 The main `taskspace` skill handles everyday requests. `taskspace-dispatch` handles
@@ -236,6 +266,14 @@ retain `.ats/` for generated files and the original checkout paths. Use `taskspa
 for subsequent edits. The old `ATS_HOME`, `ATS_AGENT` and `ATS_TERMINAL` defaults still work.
 
 ## Development
+
+### Publishing a release
+
+Use stable semantic versions. Update `__version__` in `taskspace/__init__.py`
+and run the test suite. Once the release commit is on main and CI passes, publish
+a GitHub release targeting that exact commit with a matching `vMAJOR.MINOR.PATCH`
+tag. Stable tags are immediately discoverable by installed clients. Never move
+a published tag. Verify the version and upgrade preview from a fresh clone.
 
 Keep the source tree together. The launcher in `bin/taskspace` loads the Python package
 from this checkout, and workers resolve `rules.md`, `skills/` and `integrations/` relative

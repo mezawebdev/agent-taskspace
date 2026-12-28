@@ -47,6 +47,41 @@ Do not create a workspace, start another agent, or ask the user to run shell com
 Return to the original project after installing from a URL. The clone must stay in place
 because the links point to it. Never install from a temporary checkout.
 
+## Upgrades
+
+Handle version checks and upgrades directly in this chat. Do not join a workspace,
+launch a second agent, or change the project the user has open. Resolve
+`~/.local/bin/taskspace` to identify the installation. Use that absolute launcher
+for the commands below. Respect custom agent configuration directories.
+
+- **Version only.** For “Is Taskspace up to date?” or `/taskspace version`, run
+  `taskspace version`. Report the installed version and latest stable release.
+  `taskspace --version` works offline. Report an unavailable check as unknown.
+- **Preview.** For “Upgrade Taskspace” or `/taskspace upgrade`, start with
+  `taskspace upgrade --dry-run`. Check the source, target release and installation
+  paths. Stop for a preview-only request, a conflict, or an up-to-date installation.
+- **Apply.** Run `taskspace upgrade`. It verifies the release, fast-forwards the
+  clean main branch and refreshes existing links and hooks. Do not reset, stash,
+  switch branches, or replace a conflicting checkout. Report the blocker instead.
+- **Verify.** Check `taskspace --version` against the release and run
+  `taskspace install --refresh --dry-run`. Expect zero pending links, retirements
+  or hook merges. If the checkout advanced and setup failed, report both outcomes.
+  After resolving the conflict, rerun `taskspace install --refresh` and verify.
+  Leave unrelated settings and workspaces alone. Remind Codex users to review
+  changed hooks in `/hooks`. Only the user can trust them.
+
+### Upgrading from 0.2.0
+
+The 0.2.0 launcher predates `upgrade`. For an explicitly requested upgrade,
+resolve the installed launcher and work in its source clone. Verify the origin
+is `github.com/mezawebdev/agent-taskspace`, the branch is `main` and
+`git status --porcelain` is empty. Stop on any mismatch. Fetch the first stable
+release with `git fetch --no-tags origin refs/tags/v0.3.0`. Confirm the tag's
+commit matches the GitHub release and inspect its installer. Run
+`git merge --ff-only --no-overwrite-ignore FETCH_HEAD`. Preview and apply
+`taskspace install --refresh` using `--dry-run` first. Verify as above, then
+use the normal upgrade procedure for any newer release.
+
 ## Working in this repository
 
 During setup, keep the current directory in this checkout. For other coding requests with

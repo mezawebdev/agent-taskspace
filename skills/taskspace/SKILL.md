@@ -1,6 +1,6 @@
 ---
 name: taskspace
-description: Use at the start of a coding task to select a Taskspace and working directory before editing, even if the user only describes a feature or bug. Also use for Taskspace installation, resuming work, updates, decisions and handoffs.
+description: Use at the start of a coding task to select a Taskspace and working directory before editing, even if the user only describes a feature or bug. Also use for Taskspace installation, version checks, upgrades, resuming work, updates, decisions and handoffs.
 ---
 
 You operate Taskspace. Handle requests such as `/taskspace resume checkout`,
@@ -16,6 +16,20 @@ For `/taskspace install`, `taskspace install` or a request to install Taskspace,
 the installation section in the Taskspace repository's `AGENTS.md`. Prefer the URL or
 clone the user specified. Otherwise resolve this skill's symlink to find its checkout.
 Run setup and verification yourself, then stop. Never create a workspace for installation.
+
+## Version and upgrade
+
+Handle these requests in the current chat without joining or switching workspaces.
+Use the installed `~/.local/bin/taskspace` and leave the user's project alone.
+
+- For `/taskspace version` or “Is Taskspace up to date?”, run `taskspace version`.
+  Report the installed and latest stable versions. If offline, use `--version` and
+  say the update check was unavailable. Never upgrade on a version check.
+- For `/taskspace upgrade` or “Upgrade Taskspace”, follow **Upgrades** in the
+  linked Taskspace checkout's `AGENTS.md`. Run `taskspace upgrade --dry-run`
+  first. If requested to preview only, stop there. Otherwise apply the upgrade
+  and verify it. Never force an update or change hook trust.
+- `taskspace updates` reads peer messages. It is unrelated to software upgrades.
 
 ## Decide where to work before editing
 
